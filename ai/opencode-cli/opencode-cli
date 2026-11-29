@@ -2,7 +2,8 @@
 set -euo pipefail
 app=$(basename "$0")
 img='opencode-cli'
-net='ollama-net'
+net_local='ai-net-local'
+net_inet='ai-net-inet'
 
 cfg_dir="$HOME/.config/opencode-cli"
 home_dir="$cfg_dir/home"
@@ -34,11 +35,15 @@ flags+=(--name="$img-$USER-$$")
 flags+=(--env          HOME=/home/opencode)
 flags+=(--volume "$home_dir:/home/opencode")
 
+docker network inspect "$net_local" > /dev/null 2>&1 || docker network create --internal "$net_local"
+docker network inspect "$net_inet"  > /dev/null 2>&1 || docker network create            "$net_inet"
+flags+=(--network="$net_local")
 if [ "${LLM_ALLOW_INTERNET:-0}" = "1" ] || [ "${LLM_ALLOW_INTERNET:-false}" = "true" ]
 then
-  echo "$app: network is allowed to access the internet, as requested"
+  echo "$app: internet access is ALLOWED, as requested"
+  flags+=(--network="$net_inet")
 else
-  flags+=(--network="$net")
+  echo "$app: internet access is disabled (default)"
 fi
 
 if ensure_allowed "$PWD"
