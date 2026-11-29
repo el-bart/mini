@@ -2,12 +2,9 @@
 set -euo pipefail
 app=$(basename "$0")
 img='ollama'
-net_local='ollama-net-local'
-net_inet='ollama-net-inet'
+net_local='ai-net-local'
+net_inet='ai-net-inet'
 name_server="$img-$USER"
-
-docker network inspect "$net_local" > /dev/null 2>&1 || docker network create --internal "$net_local"
-docker network inspect "$net_inet"  > /dev/null 2>&1 || docker network create            "$net_inet"
 
 cache_dir="$HOME/.cache/ollama"
 mkdir -p "$cache_dir"
@@ -23,12 +20,16 @@ flags+=(--user="$(id -u):$(id -g)")
 flags+=(--env           HOME=/home/ollama)
 flags+=(--volume "$cache_dir:/home/ollama")
 
+docker network inspect "$net_local" > /dev/null 2>&1 || docker network create --internal "$net_local"
+docker network inspect "$net_inet"  > /dev/null 2>&1 || docker network create            "$net_inet"
 flags+=(--network="$net_local")
 flags+=(--env OLLAMA_HOST="$name_server:11434")
 if [ "${LLM_ALLOW_INTERNET:-0}" = "1" ] || [ "${LLM_ALLOW_INTERNET:-false}" = "true" ]
 then
   echo "$app: internet access is ALLOWED, as requested"
   flags+=(--network="$net_inet")
+else
+  echo "$app: internet access is disabled (default)"
 fi
 
 # detect server
@@ -53,4 +54,4 @@ fi
 flags+=(--read-only)
 flags+=("$img")
 
-docker run "${flags[@]}" "$@"
+exec docker run "${flags[@]}" "$@"
