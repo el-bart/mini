@@ -1,0 +1,52 @@
+print "constants\n"
+pi
+e
+
+print "\nfactorial\n"
+fact(1)
+fact(2)
+fact(3)
+fact(4)
+fact(5)
+#length( fact(20000) )
+
+print "\nradian<->degrees\n"
+r2d(pi)
+r2d(pi/2.1)
+d2r(90)
+d2r(180)
+
+print "\nroot\n"
+root(8,3)
+root(8,3.1)
+root(27,3)
+
+print "\npower\n"
+pow(3,3)
+pow(3,3.1)
+#pow(-3,3.1)
+pow(9,2)
+
+root( pow(3,10.14), 10.14 )
+
+print "\npower\n"
+round(-1.1)
+round(-1.9)
+round(1.1)
+round(1.9)
+
+print "\nceil\n"
+ceil(2)
+ceil(2.1)
+ceil(2.9)
+ceil(-2.1)
+ceil(-2.9)
+
+print "\nfloor\n"
+floor(2)
+floor(2.1)
+floor(2.9)
+floor(-2.1)
+floor(-2.9)
+
+quit

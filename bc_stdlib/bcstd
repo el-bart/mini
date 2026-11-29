@@ -1,0 +1,3 @@
+#!/bin/bash
+set -euo pipefail
+exec bc -ql /usr/local/share/bc_stdlib/stdlib.bc "$@"

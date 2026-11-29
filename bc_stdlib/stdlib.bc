@@ -1,0 +1,89 @@
+# math constants
+pi = 4*a(1)
+e = e(1)
+
+define fact(n)
+{
+  if(n <= 1)
+    return 1
+  return n * fact(n - 1)
+}
+
+# missing trigonometric helpers
+define t(r)  { return s(r) / c(r) }
+define ct(r) { return c(r) / s(r) }
+
+# convert between radians and degrees
+define r2d(r) { return r * 180/pi }
+define d2r(d) { return d * pi/180 }
+
+# n-th root of x, where n can be fp
+define root(x, n)
+{
+  if(x<0)
+  {
+    "ERROR: pow(x,n): x must be a positive value"
+    halt
+  }
+  if(n<0)
+  {
+    "ERROR: pow(x,n): n must be a positive value"
+    halt
+  }
+  return e( l(x)/n )
+}
+
+# n-th power of x, where n can be fp
+define pow(x, n)
+{
+  if(x<0)
+  {
+    "ERROR: pow(x,n): x must be a positive value"
+    halt
+  }
+  if(n<0)
+  {
+    "ERROR: pow(x,n): n must be a positive value"
+    halt
+  }
+  return e( n*l(x) )
+}
+
+define round(x)
+{
+  auto old_scale, res
+  old_scale = scale
+  scale = 0
+  if(x < 0)
+  {
+    res = -( (-x + 0.5) / 1)
+  } else {
+    res = (x + 0.5) / 1
+  }
+  scale = old_scale
+  return res
+}
+
+define ceil(x)
+{
+  auto old_scale, whole
+  old_scale = scale
+  scale = 0
+  whole = x / 1
+  scale = old_scale
+  if(x > whole)
+    return whole + 1
+  return whole
+}
+
+define floor(x)
+{
+  auto old_scale, whole
+  old_scale = scale
+  scale = 0
+  whole = x / 1
+  scale = old_scale
+  if(x < whole)
+    return whole - 1
+  return whole
+}
