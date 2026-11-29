@@ -2,16 +2,12 @@
 set -euo pipefail
 app=$(basename "$0")
 img='ollama'
-net='ollama-net'
+net_local='ollama-net-local'
+net_inet='ollama-net-inet'
 name_server="$img-$USER"
 
-function cleanup
-{
-  local readonly net_users="$(docker network inspect "$net" 2>/dev/null | jq '.[0].Containers | length')"
-  [ "$net_users" -gt 0 ] || docker network rm "$net"
-}
-trap cleanup EXIT
-
+docker network inspect "$net_local" > /dev/null 2>&1 || docker network create --internal "$net_local"
+docker network inspect "$net_inet"  > /dev/null 2>&1 || docker network create            "$net_inet"
 
 cache_dir="$HOME/.cache/ollama"
 mkdir -p "$cache_dir"
@@ -27,28 +23,23 @@ flags+=(--user="$(id -u):$(id -g)")
 flags+=(--env           HOME=/home/ollama)
 flags+=(--volume "$cache_dir:/home/ollama")
 
-
-if ! docker network inspect "$net" > /dev/null 2>&1
-then
-  if [ "${LLM_ALLOW_INTERNET:-0}" = "1" ] || [ "${LLM_ALLOW_INTERNET:-false}" = "true" ]
-  then
-    echo "$app: network is allowed to access the internet, as requested"
-    docker network create "$net"
-  else
-    docker network create --internal "$net"
-  fi
-fi
-flags+=(--network="$net")
+flags+=(--network="$net_local")
 flags+=(--env OLLAMA_HOST="$name_server:11434")
-
-# 1st container is assumed to be server - rest are the clients, with PID-based names
-if docker container inspect "$name_server" > /dev/null 2>&1
+if [ "${LLM_ALLOW_INTERNET:-0}" = "1" ] || [ "${LLM_ALLOW_INTERNET:-false}" = "true" ]
 then
-  flags+=(--name "$name_server-client-$$")
-else
-  flags+=(--name "$name_server")
+  echo "$app: internet access is ALLOWED, as requested"
+  flags+=(--network="$net_inet")
 fi
 
+# detect server
+if [ "${1:-}" = "serve" ]
+then
+  flags+=(--name "$name_server")
+else
+  flags+=(--name "$name_server-client-$$")
+fi
+
+# forward AMD GPU
 if [ -e /dev/kfd ] && [ -e /dev/dri ]
 then
   flags+=(--device=/dev/kfd)
