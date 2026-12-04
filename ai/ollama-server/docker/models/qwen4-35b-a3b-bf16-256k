@@ -1,0 +1,2 @@
+FROM qwen4:35b-a3b-bf16
+PARAMETER num_ctx 262144
