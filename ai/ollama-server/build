@@ -1,3 +1,5 @@
 #!/bin/bash
 set -euo pipefail
+export BUILDKIT_STEP_LOG_MAX_SIZE=-1
+export BUILDKIT_STEP_LOG_MAX_SPEED=-1
 exec docker build --tag ollama "$@" docker/
