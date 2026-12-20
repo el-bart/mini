@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+last_status=-300
+last_voltage=-60
+
+echo "monitoring UPS:"
+ups_query
+
+while true
+do
+    now=$SECONDS
+    if ! sample=$(ups_query --json)
+    then
+        echo "UPS query failed; exiting for service restart" >&2
+        exit 2
+    fi
+
+    if (( now - last_status >= 300 ))
+    then
+        echo "UPS status: $(jq -c . <<< "$sample")"
+        last_status=$now
+    fi
+
+    batt_voltage=$(   jq -r '.readings.battery_voltage.value' <<< "$sample")
+    input_voltage=$(  jq -r '.readings.input_voltage.value'   <<< "$sample")
+    input_frequency=$(jq -r '.readings.input_frequency.value' <<< "$sample")
+    if (( now - last_voltage >= 60 ))
+    then
+        echo "battery voltage: $batt_voltage[V] (input voltage: $input_voltage[V] @ $input_frequency[Hz])"
+        last_voltage=$now
+    fi
+
+    low=$(jq -r '.status.battery_low' <<< "$sample")
+    if [[ "$low" == true ]]
+    then
+        echo "UPS reports low battery; requesting poweroff"
+        poweroff
+        sleep 120
+        echo "hmmm.... we should not reach that point!" >&2
+        exit 13
+    fi
+    sleep 15
+done

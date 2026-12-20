@@ -1,0 +1,14 @@
+[Unit]
+Description=monitor UPS and power off on low battery
+After=local-fs.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/local/lib/ups_monitor/ups_monitor
+Restart=always
+RestartSec=15s
+TimeoutStopSec=15s
+
+[Install]
+WantedBy=multi-user.target
