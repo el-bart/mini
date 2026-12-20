@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+
+models=()
+models+=("muse-glimmer-1.5:30b")
+
+for model in "${models[@]}"
+do
+  ( set -x ; LLM_ALLOW_INTERNET=1 ollama pull "$model" )
+done
+echo "$0: all good"
