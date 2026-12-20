@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+import argparse
+from decimal import Decimal, InvalidOperation
+import json
+import sys
+import serial
+
+
+def shutdown_delay(value):
+    """Encode a delay in minutes according to the original MegaTec protocol."""
+    try:
+        delay = Decimal(value)
+        if delay.is_finite() and Decimal("0.2") <= delay <= Decimal("0.9"):
+            if delay * 10 == (delay * 10).to_integral_value():
+                return f".{int(delay * 10)}"
+        if delay.is_finite() and Decimal(1) <= delay <= Decimal(10):
+            if delay == delay.to_integral_value():
+                return f"{int(delay):02d}"
+    except InvalidOperation:
+        pass
+    raise argparse.ArgumentTypeError("use 0.2–0.9 in 0.1 minute steps, or whole minutes 1–10")
+
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("port", nargs="?", default="/dev/ttyUSB0",
+                    help="serial port (default: /dev/ttyUSB0)")
+parser.add_argument("--json", action="store_true", help="print JSON instead of text")
+parser.add_argument("--beeper", choices=("on", "off"),
+                    help="set beeper using the reported status and toggle command")
+shutdown = parser.add_mutually_exclusive_group()
+shutdown.add_argument("--shutdown", type=shutdown_delay, metavar="MINUTES",
+                      help="schedule UPS output shutdown, even on mains power")
+shutdown.add_argument("--cancel-shutdown", action="store_true",
+                      help="cancel a pending UPS shutdown")
+args = parser.parse_args()
+
+try:
+    with serial.Serial(args.port, 2400, bytesize=8, parity="N", stopbits=1,
+                       timeout=2, xonxoff=False, rtscts=False,
+                       dsrdtr=False) as port:
+        port.reset_input_buffer()
+        port.write(b"Q1\r")
+        response = port.read_until(b"\r", 256)
+        if not response:
+            sys.exit("No response. Check the port, cable, permissions and UPS protocol.")
+        if not response.endswith(b"\r"):
+            sys.exit(f"Incomplete response: {response!r}")
+        try:
+            text = response[:-1].decode("ascii")
+        except UnicodeDecodeError:
+            sys.exit(f"Non-ASCII response: {response!r}")
+
+        fields = text[1:].split() if text.startswith("(") else []
+        if len(fields) != 8 or len(fields[7]) != 8 or set(fields[7]) - {"0", "1"}:
+            sys.exit(f"Unexpected Q1 response: {text!r}")
+
+        flags = fields[7]
+        actions = []
+        if args.beeper is not None:
+            if (flags[7] == "1") != (args.beeper == "on"):
+                port.write(b"Q\r")
+                port.flush()
+                actions.append("Beeper toggle sent; resulting state unverified")
+            else:
+                actions.append("Beeper already reports requested state; no command sent")
+        if args.shutdown is not None:
+            port.write(f"S{args.shutdown}\r".encode("ascii"))
+            port.flush()
+            actions.append(f"Shutdown command sent for {args.shutdown} minutes; unverified")
+        elif args.cancel_shutdown:
+            port.write(b"C\r")
+            port.flush()
+            actions.append("Cancel shutdown command sent; unverified")
+except serial.SerialException as exc:
+    sys.exit(f"Serial port error: {exc}")
+
+names = (
+    ("input_voltage", "Input voltage", "V"),
+    ("input_fault_voltage", "Recorded input fault voltage", "V"),
+    ("output_voltage", "Output voltage", "V"),
+    ("output_load", "Output load", "%"),
+    ("input_frequency", "Input frequency", "Hz"),
+    ("battery_voltage", "Battery voltage (possibly per cell)", "V"),
+    ("temperature", "Temperature", "°C"),
+)
+status = {
+    "utility_failed": flags[0] == "1",
+    "battery_low": flags[1] == "1",
+    "bypass_boost_or_buck_active": flags[2] == "1",
+    "ups_failed": flags[3] == "1",
+    "type": "standby" if flags[4] == "1" else "online",
+    "test_in_progress": flags[5] == "1",
+    "shutdown_active": flags[6] == "1",
+    "beeper_on": flags[7] == "1",
+}
+if args.json:
+    print(json.dumps({
+        "raw_response": text,
+        "readings": {name: {"value": value, "unit": unit}
+                     for (name, _, unit), value in zip(names, fields)},
+        "status": status,
+        "actions": actions,
+        "status_sample": "before commands",
+    }, indent=2, ensure_ascii=False))
+else:
+    print(f"Raw response (before commands): {text}")
+    for (_, name, unit), value in zip(names, fields):
+        print(f"{name}: {value} {unit}")
+    print("Status (before commands):")
+    for name, value in status.items():
+        print(f"  {name.replace('_', ' ').capitalize()}: {value}")
+    for action in actions:
+        print(f"Action: {action}")
