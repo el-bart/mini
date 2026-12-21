@@ -16,8 +16,6 @@ module mount()
       translate([0, dir*span/2, -eps])
         cylinder(d=d, h=h+2*eps, $fn=fn(50));
   }
-  //ti_cnck_m3_standard
-
 }
 
 mount();
