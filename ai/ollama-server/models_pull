@@ -2,7 +2,6 @@
 set -euo pipefail
 
 models=()
-models+=("muse-glimmer-1.5:30b")
 
 for model in "${models[@]}"
 do
