@@ -52,6 +52,7 @@ then
 fi
 
 flags+=(--read-only)
+flags+=(--tmpfs /tmp:rw,noexec,nosuid,size=64m)
 flags+=("$img")
 
 exec docker run "${flags[@]}" "$@"
