@@ -1,5 +1,5 @@
 use <detail/controller.scad>
-use <detail/screw.scad>
+include <m3d/all.scad>
 
 module side_bruse_impl()
 {
@@ -46,17 +46,9 @@ module junction_box_impl()
             cube([12/2+1, 10, int_size[2]-4]);
         }
         cylinder(r=(3+1.5)/2, h=int_size[2]-2, $fs=1);
-        // nut cut-in
-        translate([0, 0, int_size[2]-4-13])
-          scale(1.1)
-            hull()
-            {
-              screw();
-              translate([0, 9, 0])
-                screw();
-              translate([0, 9, 7])
-                screw();
-            }
+        // threaded insert slot
+        translate([0, 0, int_size[2]-4])
+          ti_cnck_m3_short();
       }
     }
   }
