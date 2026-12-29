@@ -3,8 +3,8 @@ include <m3d/all.scad>
 
 module holder()
 {
-  screw_d1 = 8.9 + 0.2;
-  screw_d2 = 4.5 + 0.3;
+  screw_d1 = 8.9 + 0.3;
+  screw_d2 = 4.5 + 0.4;
   screw_dh = 4.0 + 0.2;
   length   = screw_d1 + 2*2;
   groove   = 3*screw_d1;
@@ -12,8 +12,8 @@ module holder()
   space_top = 1;
   wall_top  = screw_dh + 1;
   wall_side = 1.5;
-  cut_h     = 1.0;
-  cut_d     = 2.5;
+  cut_h     = 1.1;
+  cut_d     = 2.0;
   span      = 28.5;
   h_int     = 7 + 0.9;
 
