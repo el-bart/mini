@@ -8,7 +8,7 @@ module holder()
   screw_dh = 4.0 + 0.2;
   length   = screw_d1 + 2*1;
   groove   = 3*screw_d1;
-  screw_thread_extra = 1; // some more space, as the bridge may sag a bit
+  screw_thread_extra = 0.6; // some more space, as the bridge may sag a bit
 
   space_top = 1;
   wall_top  = max(screw_dh + 1, 10);
