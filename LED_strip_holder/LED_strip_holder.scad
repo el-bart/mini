@@ -68,10 +68,7 @@ module holder()
       hull()
         for(dir=[-1,+1])
           translate([dir*(groove/2 - screw_d1/2), 0])
-          {
-            translate([0, 0, screw_dh - eps])
-              cylinder(d=screw_d2, h=wall_top + 2*eps, $fn=fn(50));
-          }
+            cylinder(d=screw_d2+1, h=screw_dh + wall_top + 2*eps, $fn=fn(50));
     }
   }
 
