@@ -6,11 +6,11 @@ module holder()
   screw_d1 = 8.9 + 0.3;
   screw_d2 = 4.5 + 0.4;
   screw_dh = 4.0 + 0.2;
-  length   = screw_d1 + 2*2;
+  length   = screw_d1 + 2*1;
   groove   = 3*screw_d1;
 
   space_top = 1;
-  wall_top  = screw_dh + 1;
+  wall_top  = max(screw_dh + 1, 10);
   wall_side = 1.5;
   cut_h     = 1.1;
   cut_d     = 2.0;
